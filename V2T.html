@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V2T.watch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    img { max-width: 100%; }
+    .screen { display: none; min-height: 100vh; }
+    .screen.on { display: flex; }
+
+    #gate {
+      background: #0b0f19; color: #f3f4f6;
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 30px 20px; position: relative; overflow-x: hidden;
+    }
+    .blobs { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .blob { position: absolute; filter: blur(80px); opacity: 0.15; border-radius: 50%; animation: floaty 10s infinite alternate ease-in-out; }
+    .b1 { width: 350px; height: 350px; background: #6366f1; top: -100px; left: -100px; }
+    .b2 { width: 400px; height: 400px; background: #ec4899; right: -100px; bottom: -100px; animation-delay: -5s; }
+    @keyframes floaty { to { transform: translate(30px, 40px) scale(1.1); } }
+    .wrap { width: min(540px, 100%); margin: auto; display: flex; flex-direction: column; align-items: center; gap: 24px; position: relative; z-index: 1; }
+    .brand {
+      font-size: 2.5rem; font-weight: 800; letter-spacing: -0.5px; text-align: center;
+      background: linear-gradient(135deg, #818cf8, #c084fc 50%, #f472b6);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero {
+      width: 100%; text-align: center; padding: 28px; border-radius: 20px;
+      background: rgba(17, 24, 39, 0.72); border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3); backdrop-filter: blur(16px);
+    }
+    .hero p { color: #cbd5e1; font-weight: 500; line-height: 1.6; margin-bottom: 22px; }
+    .go {
+      display: inline-flex; align-items: center; gap: 8px; color: #fff; border: 0; border-radius: 12px;
+      padding: 12px 28px; font-weight: 600; background: linear-gradient(135deg, #6366f1, #4f46e5);
+      box-shadow: 0 4px 15px rgba(99,102,241,0.4);
+    }
+    .go:hover { transform: translateY(-2px); }
+    .socials { width: 100%; display: flex; gap: 14px; }
+    .soc {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 16px; border-radius: 14px; color: #f3f4f6; text-decoration: none; font-weight: 600;
+      background: rgba(31,41,55,0.6); border: 1px solid rgba(255,255,255,0.08);
+    }
+    .soc:hover { transform: translateY(-3px); }
+    .soc.discord:hover { background: #5865f2; }
+    .soc.ig:hover { background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); }
+    .soc.yt:hover { background: #ff0000; }
+    #gate footer { position: relative; z-index: 1; color: #64748b; font-size: 0.8rem; text-align: center; }
+    .quiet { margin-top: 8px; background: none; border: 0; color: #818cf8; font-size: 0.8rem; }
+
+    #library, #admin, #watch {
+      --bg: #0b0b0e; --surface: #13131a; --hover: #1c1c26; --ink: #f3f3f7; --muted: #9e9ea6;
+      --line: rgba(255,255,255,0.08); --shadow: 0 10px 30px rgba(0,0,0,0.45); --accent: #6366f1;
+      background: var(--bg); color: var(--ink);
+      font-family: Outfit, ui-sans-serif, system-ui, sans-serif;
+      flex-direction: column;
+    }
+    body[data-theme="light"] #library,
+    body[data-theme="light"] #admin,
+    body[data-theme="light"] #watch {
+      --bg: #f4f4f8; --surface: #fff; --hover: #ececf1; --ink: #121216; --muted: #5e5e6a;
+      --line: rgba(0,0,0,0.08); --shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+    header.bar {
+      position: sticky; top: 0; z-index: 20; height: 70px; display: flex; align-items: center;
+      justify-content: space-between; gap: 12px; padding: 0 28px;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
+    }
+    .logo { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; }
+    .logo h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
+    .tools { display: flex; align-items: center; gap: 10px; }
+    .iconbtn, .textbtn {
+      height: 42px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+      color: var(--ink); box-shadow: var(--shadow);
+    }
+    .iconbtn { width: 42px; }
+    .textbtn { padding: 0 16px; font-weight: 600; }
+    .iconbtn:hover, .textbtn:hover { background: var(--hover); }
+    .app { width: min(1400px, 100%); margin: 0 auto; padding: 28px 28px 64px; }
+    .headrow { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+    h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.4px; }
+    .search { position: relative; width: min(320px, 100%); }
+    .search i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+    .search input, .field input, .field textarea {
+      width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+      border-radius: 12px; outline: none; box-shadow: var(--shadow);
+    }
+    .search input { padding: 12px 14px 12px 40px; }
+    .search input:focus, .field input:focus, .field textarea:focus { border-color: var(--ink); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 22px; }
+    .card {
+      display: flex; flex-direction: column; text-align: left; width: 100%; overflow: hidden;
+      background: var(--surface); color: inherit; border: 1px solid var(--line); border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card:hover { transform: translateY(-6px); background: var(--hover); }
+    .poster { width: 100%; height: 300px; object-fit: cover; background: #1c1c26; display: block; }
+    .meta { padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+    .meta strong { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta span { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .empty { color: var(--muted); padding: 8px 0 20px; }
+    .links { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 28px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+    .links .soc { flex: 0 1 auto; background: var(--bg); color: var(--ink); }
+
+    #admin .app { width: min(880px, 100%); }
+    .panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: var(--shadow); padding: 18px; margin-bottom: 18px;
+    }
+    .panel h3 { font-size: 18px; margin-bottom: 14px; }
+    .fields { display: grid; gap: 12px; }
+    .field { display: grid; gap: 6px; }
+    .field span { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .field input, .field textarea { padding: 12px 14px; }
+    .field textarea { min-height: 64px; resize: vertical; }
+    .file { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); background: var(--bg); }
+    .file input { max-width: 100%; }
+    .file em { color: var(--muted); font-style: normal; font-size: 12px; }
+    .rowbtns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .primary, .ghost, .danger {
+      min-height: 44px; padding: 0 16px; border-radius: 12px; font-weight: 650; border: 1px solid transparent;
+    }
+    .primary { background: var(--ink); color: var(--bg); }
+    .ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+    .danger { background: transparent; color: #e11d48; border-color: rgba(225,29,72,0.35); }
+    .msg { min-height: 1.2em; font-size: 13px; color: var(--muted); margin-top: 8px; }
+    .msg.bad { color: #e11d48; }
+    .msg.ok { color: #16a34a; }
+    .alist { display: grid; gap: 10px; }
+    .aitem { display: grid; grid-template-columns: 54px 1fr auto; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+    .aitem img { width: 54px; height: 72px; object-fit: cover; border-radius: 8px; background: #222; }
+    .aitem b { display: block; }
+    .aitem small { color: var(--muted); }
+    .aitem .rowbtns { margin: 0; }
+
+    #watch { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; background: #07070a; }
+    #watch.on { display: flex; }
+    .watch-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #f3f3f7; flex: none; }
+    .watch-top h2 { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .video-frame {
+      position: relative; flex: 1; min-height: calc(100vh - 148px); margin: 0 14px;
+      background: #000; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08);
+    }
+    video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+    .controls {
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+      width: min(960px, calc(100% - 20px)); display: grid; grid-template-columns: auto auto 1fr auto auto auto;
+      gap: 8px; align-items: center; padding: 8px 10px; border-radius: 14px;
+      background: rgba(10,10,14,0.82); color: #fff; backdrop-filter: blur(10px);
+    }
+    .controls button { width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: #fff; }
+    .controls button:hover { background: rgba(255,255,255,0.12); }
+    .controls input[type="range"] { width: 100%; accent-color: #818cf8; }
+    .time { font-size: 12px; font-variant-numeric: tabular-nums; color: #d4d4d8; }
+    .menu {
+      position: absolute; right: 16px; bottom: 70px; width: min(280px, calc(100% - 24px));
+      background: #16161e; color: #f4f4f5; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,0.45); display: none;
+    }
+    .menu.on { display: block; }
+    .menu p { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: #a1a1aa; margin: 8px 0; }
+    .chips, .epbar, .playgrid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip, .epbar button {
+      min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16);
+      background: transparent; color: #fff;
+    }
+    .chip.on, .epbar button.on { background: #fff; color: #111; }
+    .epbar { flex: none; overflow-x: auto; flex-wrap: nowrap; padding: 12px 14px 16px; }
+    .epbar button { flex: none; min-height: 42px; padding: 0 16px; font-weight: 700; }
+    .perr { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); background: #3f1218; color: #fecdd3; padding: 8px 12px; border-radius: 10px; display: none; }
+    .perr.on { display: block; }
+    .vis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .vis button { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; }
+    .vis button.on { background: var(--ink); color: var(--bg); }
+    .hint { color: var(--muted); font-style: normal; font-size: 12px; }
+    .pill { display: inline-flex; width: fit-content; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(225,29,72,0.16); color: #fb7185; }
+    .eprow { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .modal { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,0.72); backdrop-filter: blur(8px); }
+    .modal.on { display: flex; }
+    .dialog {
+      width: min(420px, 100%); background: #14141c; color: #f4f4f5; border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.08); padding: 26px 22px 22px; position: relative;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5); font-family: Outfit, ui-sans-serif, sans-serif;
+    }
+    .dialog.wide { width: min(680px, 100%); }
+    body[data-theme="light"] .dialog { background: #fff; color: #121216; border-color: rgba(0,0,0,0.08); }
+    .dialog h3 { font-size: 22px; margin-bottom: 8px; }
+    .dialog .sub { color: #9e9ea6; font-size: 14px; line-height: 1.5; margin-bottom: 16px; }
+    .dialog input[type="password"], .dialog input[type="text"] {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04); color: inherit;
+    }
+    body[data-theme="light"] .dialog input[type="password"] { border-color: rgba(0,0,0,0.12); background: #f4f4f8; }
+    .trust { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-size: 14px; }
+    .trust input { width: 18px; height: 18px; margin: 0; accent-color: #6366f1; }
+    .x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.12); background: transparent; color: inherit; }
+    .stack { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .stack a, .playgrid button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+      border-radius: 12px; text-decoration: none; font-weight: 700; border: 0; background: #f4f4f5; color: #111; padding: 0 14px;
+    }
+    body[data-theme="light"] .playgrid button { background: #121216; color: #fff; }
+    @media (max-width: 700px) {
+      header.bar, .app { padding-left: 16px; padding-right: 16px; }
+      .socials { flex-direction: column; }
+      .aitem { grid-template-columns: 54px 1fr; }
+      .aitem .rowbtns { grid-column: 1 / -1; }
+      .controls { grid-template-columns: auto auto 1fr auto auto; }
+      .time.dur { display: none; }
+      .video-frame { margin: 0 8px; min-height: calc(100vh - 168px); border-radius: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+  </style>
+</head>
+<body data-theme="dark">
+  <section id="gate" class="screen on">
+    <div class="blobs" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div></div>
+    <div class="wrap">
+      <h1 class="brand">V2T.watch</h1>
+      <div class="hero">
+        <p>Stream free fan-dubbed anime instantly—enjoy your favorite series without any cost.</p>
+        <button type="button" class="go" id="openLibrary"><span>View</span> <i class="fa-solid fa-arrow-right"></i></button>
+      </div>
+      <div class="socials">
+        <a class="soc discord" href="https://discord.gg/WeC6F7DNS6" target="_blank" rel="noreferrer"><i class="fa-brands fa-discord"></i><span>Discord</span></a>
+        <a class="soc ig" href="https://www.instagram.com/paras_artist00" target="_blank" rel="noreferrer"><i class="fa-brands fa-instagram"></i><span>Instagram</span></a>
+        <button type="button" class="soc yt" id="ytOpen"><i class="fa-brands fa-youtube"></i><span>YouTube</span></button>
+      </div>
+    </div>
+    <footer>
+      <div>&copy; 2026 V2T.watch. All rights reserved.</div>
+      <button type="button" class="quiet" id="adminFromGate">Admin</button>
+    </footer>
+  </section>
+
+  <section id="library" class="screen">
+    <header class="bar">
+      <button type="button" class="logo" id="logoHome"><i class="fa-solid fa-play"></i><h1>V2T.fun</h1></button>
+      <div class="tools">
+        <button type="button" class="textbtn" id="adminFromLib">Admin</button>
+        <button type="button" class="iconbtn" id="themeBtn" aria-label="Toggle theme"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
+      </div>
+    </header>
+    <div class="app">
+      <div class="headrow">
+        <h2>Explore Anime Library</h2>
+        <label class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="search" placeholder="Search anime..." aria-label="Search anime" /></label>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="empty" id="none" hidden>No anime matches that search.</p>
+      <div class="links">
+        <a class="soc discord" href="https://discord.gg/WeC6F7DNS6" target="_blank" rel="noreferrer"><i class="fa-brands fa-discord"></i><span>Discord</span></a>
+        <a class="soc ig" href="https://www.instagram.com/paras_artist00" target="_blank" rel="noreferrer"><i class="fa-brands fa-instagram"></i><span>Instagram</span></a>
+        <button type="button" class="soc yt" id="ytOpen2"><i class="fa-brands fa-youtube"></i><span>YouTube</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="admin" class="screen">
+    <header class="bar">
+      <button type="button" class="logo" id="adminBack"><i class="fa-solid fa-arrow-left"></i><h1>Library</h1></button>
+      <button type="button" class="textbtn" id="lockBtn">Lock</button>
+    </header>
+    <div class="app">
+      <div class="headrow"><h2 id="formTitle">Add anime</h2></div>
+      <form class="panel" id="showForm">
+        <div class="fields">
+          <label class="field"><span>Title</span><input id="title" type="text" maxlength="80" required placeholder="Anime title" /></label>
+          <label class="field"><span>Genres</span><input id="genres" type="text" maxlength="120" placeholder="Action, Drama" /></label>
+          <div class="field">
+            <span>Who can watch</span>
+            <div class="vis">
+              <button type="button" id="visPublic" class="on">Public</button>
+              <button type="button" id="visPrivate">Private</button>
+            </div>
+            <em class="hint" id="visHint">Anyone can watch this.</em>
+          </div>
+          <label class="field"><span>Thumbnail</span><div class="file"><input id="thumb" type="file" accept="image/*" /><em id="thumbNote">JPG or PNG</em></div></label>
+          <label class="field"><span>Trailer</span><div class="file"><input id="trailer" type="file" accept="video/mp4,video/webm,video/*" /><em id="nTrailer">Separate trailer file</em></div></label>
+        </div>
+        <div class="rowbtns">
+          <button class="primary" type="submit" id="saveBtn">Save</button>
+          <button class="ghost" type="button" id="cancelEdit" hidden>Cancel edit</button>
+        </div>
+        <p class="msg" id="formMsg" role="status"></p>
+        <h3 style="margin-top:18px">Episodes</h3>
+        <div id="eplist"></div>
+        <div class="fields" style="margin-top:12px">
+          <label class="field"><span>Episode number</span><input id="epNum" type="number" min="1" step="1" value="1" /></label>
+          <label class="field"><span>Episode title</span><input id="epTitle" type="text" maxlength="80" placeholder="Optional" /></label>
+          <label class="field"><span>720p</span><div class="file"><input id="v720" type="file" accept="video/mp4,video/webm,video/*" /><em id="n720">720p for this episode</em></div></label>
+          <label class="field"><span>1080p</span><div class="file"><input id="v1080" type="file" accept="video/mp4,video/webm,video/*" /><em id="n1080">1080p optional</em></div></label>
+        </div>
+        <div class="rowbtns"><button class="ghost" type="button" id="addEp">Add episode</button></div>
+      </form>
+      <div class="panel">
+        <h3>In your library</h3>
+        <div class="alist" id="alist"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="watch">
+    <div class="watch-top">
+      <button type="button" class="iconbtn" id="watchBack" aria-label="Back" style="background:#16161e;color:#fff;border-color:rgba(255,255,255,.12)"><i class="fa-solid fa-arrow-left"></i></button>
+      <h2 id="watchTitle"></h2>
+    </div>
+    <div class="stage">
+      <div class="video-frame" id="frame">
+        <video id="player" playsinline preload="metadata"></video>
+        <p class="perr" id="perr"></p>
+        <div class="menu" id="menu">
+          <p>Playback speed</p>
+          <div class="chips" id="speedChips"></div>
+          <p>Quality</p>
+          <div class="chips" id="qualityChips"></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="playBtn" aria-label="Play"><i class="fa-solid fa-play"></i></button>
+          <span class="time" id="cur">0:00</span>
+          <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek" />
+          <span class="time dur" id="dur">0:00</span>
+          <button type="button" id="gear" aria-label="Playback settings"><i class="fa-solid fa-gear"></i></button>
+          <button type="button" id="fullBtn" aria-label="Fullscreen"><i class="fa-solid fa-expand"></i></button>
+        </div>
+      </div>
+      <div class="epbar" id="epbar"></div>
+    </div>
+  </section>
+
+  <div class="modal" id="passModal">
+    <form class="dialog" id="passForm">
+      <button type="button" class="x" id="passClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <h3>Admin</h3>
+      <p class="sub">Enter the admin password.</p>
+      <input id="pass" type="password" autocomplete="current-password" placeholder="Password" required />
+      <label class="trust"><input id="trust30" type="checkbox" /><span>Trust this password for 30 days</span></label>
+      <button class="primary" type="submit" style="width:100%">Continue</button>
+      <p class="msg bad" id="passMsg"></p>
+    </form>
+  </div>
+
+  <div class="modal" id="infoModal">
+    <div class="dialog wide">
+      <button type="button" class="x" data-close="infoModal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <h3 id="infoTitle"></h3>
+      <p class="sub" id="infoText"></p>
+      <div class="playgrid" id="playList"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="ytModal">
+    <div class="dialog">
+      <button type="button" class="x" data-close="ytModal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <h3>Select YouTube Channel</h3>
+      <div class="stack">
+        <a href="https://www.youtube.com/channel/UCS2BhNxnRZwGsmSwkuuXixg" target="_blank" rel="noreferrer"><i class="fa-brands fa-youtube" style="color:#ff0000"></i> GM Fire</a>
+        <a href="https://www.youtube.com/channel/UCtEHbQ5sJp1Wbvn9mLTYJZw" target="_blank" rel="noreferrer"><i class="fa-brands fa-youtube" style="color:#ff0000"></i> GMGN Shorts</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var PASS = "goodmorning";
+    var TRUST_KEY = "v2t-admin-trust-until";
+    var THEME_KEY = "v2t-theme";
+    var SEEDED_KEY = "v2t-seeded-v1";
+    var DB_NAME = "v2t-library";
+    var DB_VERSION = 2;
+    var POSTER = "https://external-preview.redd.it/tokyo-revengers-tenjiku-arc-season-3-new-key-visual-v0-Ucu4nEOAxvus9rO6GuwQDbGYFUwvNg0metLfk0L0pUE.jpeg?width=640&crop=smart&auto=webp&s=12e3cf92a21713a13f86447d930bdf44bb415e9d";
+    var TRAILER = "https://archive.org/download/tokyo-revengers-season-3-tenjiku-arc-in-hindi-trailer/Tokyo%20Revengers%20Season%203%20Tenjiku%20Arc%20In%20Hindi%20Trailer.mp4";
+    var SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+    var dbp = null, unlocked = false, editing = null, thumbUrls = [], adminUrls = [], videoUrl = "";
+    var current = null, quality = "1080", rate = 1, dragging = false, paintGen = 0, passFails = 0;
+    var playKind = "episode", playEp = null, visPick = "public";
+    function $(id) { return document.getElementById(id); }
+    function isVideo(file) { return !!(file && (!file.type || file.type.indexOf("video/") === 0 || /\.(mp4|webm|mov|mkv)$/i.test(file.name))); }
+    function openDb() {
+      if (dbp) return dbp;
+      dbp = new Promise(function (resolve, reject) {
+        if (!window.indexedDB) { reject(new Error("storage")); return; }
+        var req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains("items")) db.createObjectStore("items", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("blobs")) db.createObjectStore("blobs");
+          if (!db.objectStoreNames.contains("episodes")) {
+            var store = db.createObjectStore("episodes", { keyPath: "id" });
+            store.createIndex("animeId", "animeId", { unique: false });
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { dbp = null; reject(req.error || new Error("storage")); };
+      });
+      return dbp;
+    }
+    function txDone(tx) { return new Promise(function (resolve, reject) { tx.oncomplete = function () { resolve(); }; tx.onerror = function () { reject(tx.error); }; tx.onabort = function () { reject(tx.error || new Error("aborted")); }; }); }
+    function getAll(store) {
+      return openDb().then(function (db) { return new Promise(function (resolve, reject) { var req = db.transaction(store).objectStore(store).getAll(); req.onsuccess = function () { resolve(req.result || []); }; req.onerror = function () { reject(req.error); }; }); });
+    }
+    function getAllItems() { return getAll("items"); }
+    function getAllEpisodes() { return getAll("episodes"); }
+    function putRecord(store, value) { return openDb().then(function (db) { var tx = db.transaction(store, "readwrite"); tx.objectStore(store).put(value); return txDone(tx); }); }
+    function putItem(item) { return putRecord("items", item); }
+    function putEpisode(ep) { return putRecord("episodes", ep); }
+    function putBlob(key, blob) { return openDb().then(function (db) { var tx = db.transaction("blobs", "readwrite"); tx.objectStore("blobs").put(blob, key); return txDone(tx); }); }
+    function getBlob(key) { return openDb().then(function (db) { return new Promise(function (resolve, reject) { var req = db.transaction("blobs").objectStore("blobs").get(key); req.onsuccess = function () { resolve(req.result || null); }; req.onerror = function () { reject(req.error); }; }); }); }
+    function episodesFor(id) { return getAllEpisodes().then(function (eps) { return eps.filter(function (ep) { return ep.animeId === id; }); }); }
+    function deleteEpisode(ep) {
+      return openDb().then(function (db) {
+        var tx = db.transaction(["episodes", "blobs"], "readwrite");
+        tx.objectStore("episodes").delete(ep.id);
+        var key = ep.blobKey || ep.id;
+        tx.objectStore("blobs").delete(key + ":720");
+        tx.objectStore("blobs").delete(key + ":1080");
+        return txDone(tx);
+      });
+    }
+    function deleteItem(id) {
+      return episodesFor(id).then(function (eps) {
+        return openDb().then(function (db) {
+          var tx = db.transaction(["items", "blobs", "episodes"], "readwrite");
+          tx.objectStore("items").delete(id);
+          ["thumb", "trailer", "720", "1080"].forEach(function (part) { tx.objectStore("blobs").delete(id + ":" + part); });
+          eps.forEach(function (ep) {
+            tx.objectStore("episodes").delete(ep.id);
+            var key = ep.blobKey || ep.id;
+            if (key !== id) { tx.objectStore("blobs").delete(key + ":720"); tx.objectStore("blobs").delete(key + ":1080"); }
+          });
+          return txDone(tx);
+        });
+      });
+    }
+    function migrate() {
+      return Promise.all([getAllItems(), getAllEpisodes()]).then(function (both) {
+        var items = both[0], eps = both[1], chain = Promise.resolve();
+        items.forEach(function (item) {
+          var changed = false;
+          if (item.visibility !== "public" && item.visibility !== "private") { item.visibility = "public"; changed = true; }
+          var mine = eps.filter(function (ep) { return ep.animeId === item.id; });
+          if (!item.migratedEps) {
+            item.migratedEps = true; changed = true;
+            if (!mine.length && (item.has720 || item.has1080)) {
+              chain = chain.then(function () {
+                return putEpisode({ id: item.id + ":ep1", animeId: item.id, number: 1, title: "", has720: !!item.has720, has1080: !!item.has1080, blobKey: item.id, created: item.created || 1 });
+              });
+            }
+          }
+          if (changed) chain = chain.then(function () { return putItem(item); });
+        });
+        return chain;
+      });
+    }
+    function show(name) {
+      ["gate", "library", "admin"].forEach(function (id) { $(id).classList.toggle("on", id === name); });
+      $("watch").classList.remove("on");
+      closeMenu();
+      document.title = name === "gate" ? "V2T.watch - Home" : name === "admin" ? "V2T Admin" : "V2T.fun - Anime Library";
+      if (name !== "watch") window.scrollTo(0, 0);
+    }
+    function trustUntil() { try { return Number(localStorage.getItem(TRUST_KEY) || 0); } catch (e) { return 0; } }
+    function isTrusted() { return trustUntil() > Date.now(); }
+    function canSee(item) { return !item || item.visibility !== "private" || unlocked || isTrusted(); }
+    function askAdmin() {
+      if (isTrusted() || unlocked) { unlocked = true; openAdmin(); return; }
+      $("passMsg").textContent = ""; $("pass").value = ""; $("passModal").classList.add("on");
+      setTimeout(function () { $("pass").focus(); }, 30);
+    }
+    function openAdmin() { show("admin"); resetForm(); renderAdmin(); }
+    function setTheme(theme) {
+      document.body.setAttribute("data-theme", theme === "light" ? "light" : "dark");
+      $("themeIcon").className = theme === "light" ? "fa-solid fa-sun" : "fa-solid fa-moon";
+      try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    }
+    function setVis(v) {
+      visPick = v === "private" ? "private" : "public";
+      $("visPublic").classList.toggle("on", visPick === "public");
+      $("visPrivate").classList.toggle("on", visPick === "private");
+      $("visHint").textContent = visPick === "private" ? "Only admin can see this." : "Anyone can watch this.";
+    }
+    function fmt(t) {
+      if (!isFinite(t) || t < 0) t = 0;
+      var s = Math.floor(t % 60), m = Math.floor(t / 60) % 60, h = Math.floor(t / 3600);
+      function z(n) { return (n < 10 ? "0" : "") + n; }
+      return h ? h + ":" + z(m) + ":" + z(s) : m + ":" + z(s);
+    }
+    function revokeList(list) { list.forEach(function (u) { if (String(u).indexOf("blob:") === 0) URL.revokeObjectURL(u); }); list.length = 0; }
+    function thumbUrl(item, bucket) {
+      if (item.posterUrl) return Promise.resolve(item.posterUrl);
+      return getBlob(item.id + ":thumb").then(function (blob) { if (!blob) return ""; var url = URL.createObjectURL(blob); bucket.push(url); return url; });
+    }
+    function sorted(items) { return items.slice().sort(function (a, b) { if (!!a.builtin !== !!b.builtin) return a.builtin ? 1 : -1; return (b.created || 0) - (a.created || 0); }); }
+    function byNumber(eps) { return eps.slice().sort(function (a, b) { return a.number - b.number || (a.created || 0) - (b.created || 0); }); }
+    function paint() {
+      var gen = ++paintGen, q = ($("q").value || "").trim().toLowerCase();
+      revokeList(thumbUrls);
+      var grid = $("grid"); grid.innerHTML = "";
+      Promise.all([getAllItems(), getAllEpisodes()]).then(function (both) {
+        if (gen !== paintGen) return;
+        var counts = {};
+        both[1].forEach(function (ep) { counts[ep.animeId] = (counts[ep.animeId] || 0) + 1; });
+        var list = sorted(both[0]).filter(function (item) {
+          if (!canSee(item)) return false;
+          if (!q) return true;
+          return (item.title || "").toLowerCase().indexOf(q) !== -1 || (item.genres || "").toLowerCase().indexOf(q) !== -1;
+        });
+        $("none").hidden = list.length !== 0;
+        $("none").textContent = q ? "No anime matches that search." : "No public anime yet.";
+        list.forEach(function (item) {
+          var btn = document.createElement("button"); btn.type = "button"; btn.className = "card";
+          var img = document.createElement("img"); img.className = "poster"; img.alt = "";
+          var meta = document.createElement("div"); meta.className = "meta";
+          var strong = document.createElement("strong"); strong.textContent = item.title || "Untitled";
+          var span = document.createElement("span");
+          var bits = [];
+          if (item.genres) bits.push(item.genres);
+          if (counts[item.id]) bits.push(counts[item.id] + (counts[item.id] === 1 ? " episode" : " episodes"));
+          if (item.hasTrailer || item.videoUrl) bits.push("Trailer");
+          span.textContent = bits.join(" · ");
+          meta.appendChild(strong); meta.appendChild(span);
+          if (item.visibility === "private") { var pill = document.createElement("em"); pill.className = "pill"; pill.textContent = "Private"; meta.appendChild(pill); }
+          btn.appendChild(img); btn.appendChild(meta);
+          btn.addEventListener("click", function () { openInfo(item); });
+          grid.appendChild(btn);
+          thumbUrl(item, thumbUrls).then(function (url) { if (gen === paintGen && url) { img.src = url; img.alt = item.title || ""; } }).catch(function () {});
+        });
+      }).catch(function () { $("none").hidden = false; $("none").textContent = "Library could not be opened in this browser."; });
+    }
+    function fileNote(input, note, empty) { input.addEventListener("change", function () { var f = input.files && input.files[0]; note.textContent = f ? f.name : empty; }); }
+    function shrinkImage(file) {
+      return new Promise(function (resolve) {
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          var scale = Math.min(1, 720 / img.width), canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height); URL.revokeObjectURL(url);
+          canvas.toBlob(function (blob) { resolve(blob || file); }, "image/jpeg", 0.82);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); resolve(file); }; img.src = url;
+      });
+    }
+    function renderEpEditor(eps) {
+      var box = $("eplist"); box.innerHTML = "";
+      if (!eps.length) { var p = document.createElement("p"); p.className = "empty"; p.textContent = editing ? "No episodes yet." : "Save the anime, then add episode 1, 2, 3…"; box.appendChild(p); return; }
+      byNumber(eps).forEach(function (ep) {
+        var row = document.createElement("div"); row.className = "eprow";
+        var label = document.createElement("span");
+        var bits = ["Episode " + ep.number]; if (ep.title) bits.push(ep.title); if (ep.has720) bits.push("720p"); if (ep.has1080) bits.push("1080p");
+        label.textContent = bits.join(" · ");
+        var rm = document.createElement("button"); rm.type = "button"; rm.className = "danger"; rm.textContent = "Remove";
+        rm.addEventListener("click", function () {
+          if (!confirm("Remove episode " + ep.number + "?")) return;
+          deleteEpisode(ep).then(function () { return episodesFor(editing); }).then(function (list) { renderEpEditor(list); paint(); say("Episode removed. The anime is still saved.", "ok"); }).catch(function () { say("Could not remove that episode.", "bad"); });
+        });
+        row.appendChild(label); row.appendChild(rm); box.appendChild(row);
+      });
+    }
+    function resetForm() {
+      editing = null; $("showForm").reset();
+      $("formTitle").textContent = "Add anime"; $("saveBtn").textContent = "Save"; $("cancelEdit").hidden = true;
+      $("thumbNote").textContent = "JPG or PNG"; $("nTrailer").textContent = "Separate trailer file";
+      $("n720").textContent = "720p for this episode"; $("n1080").textContent = "1080p optional";
+      $("epNum").value = "1"; setVis("public"); renderEpEditor([]); $("formMsg").textContent = ""; $("formMsg").className = "msg";
+    }
+    function say(text, kind) { $("formMsg").textContent = text; $("formMsg").className = "msg" + (kind ? " " + kind : ""); }
+    function renderAdmin() {
+      revokeList(adminUrls); var box = $("alist"); box.innerHTML = "";
+      Promise.all([getAllItems(), getAllEpisodes()]).then(function (both) {
+        var items = both[0], counts = {};
+        both[1].forEach(function (ep) { counts[ep.animeId] = (counts[ep.animeId] || 0) + 1; });
+        if (!items.length) { var p = document.createElement("p"); p.className = "empty"; p.textContent = "Nothing saved yet."; box.appendChild(p); return; }
+        sorted(items).forEach(function (item) {
+          var row = document.createElement("div"); row.className = "aitem";
+          var img = document.createElement("img"); img.alt = "";
+          var mid = document.createElement("div"); var b = document.createElement("b"); var small = document.createElement("small");
+          b.textContent = item.title || "Untitled";
+          var tags = [item.visibility === "private" ? "Private" : "Public"];
+          tags.push((counts[item.id] || 0) + " eps");
+          if (item.hasTrailer || item.videoUrl) tags.push("Trailer");
+          small.textContent = tags.join(" · ");
+          mid.appendChild(b); mid.appendChild(small);
+          var actions = document.createElement("div"); actions.className = "rowbtns";
+          var edit = document.createElement("button"); edit.type = "button"; edit.className = "ghost"; edit.textContent = "Edit";
+          var remove = document.createElement("button"); remove.type = "button"; remove.className = "danger"; remove.textContent = "Remove";
+          edit.addEventListener("click", function () { startEdit(item); });
+          remove.addEventListener("click", function () {
+            if (!confirm("Remove this anime and its episodes?")) return;
+            deleteItem(item.id).then(function () { if (editing === item.id) resetForm(); renderAdmin(); paint(); }).catch(function () { say("Could not remove that anime.", "bad"); });
+          });
+          actions.appendChild(edit); actions.appendChild(remove);
+          row.appendChild(img); row.appendChild(mid); row.appendChild(actions); box.appendChild(row);
+          thumbUrl(item, adminUrls).then(function (url) { if (url) img.src = url; }).catch(function () {});
+        });
+      }).catch(function () { say("Storage is blocked in this browser.", "bad"); });
+    }
+    function startEdit(item) {
+      editing = item.id; $("formTitle").textContent = "Edit anime"; $("saveBtn").textContent = "Update"; $("cancelEdit").hidden = false;
+      $("title").value = item.title || ""; $("genres").value = item.genres || "";
+      $("thumb").value = ""; $("trailer").value = ""; $("v720").value = ""; $("v1080").value = ""; $("epTitle").value = "";
+      setVis(item.visibility === "private" ? "private" : "public");
+      $("thumbNote").textContent = item.posterUrl || item.hasThumb ? "Current thumbnail stays unless you pick a new one" : "JPG or PNG";
+      $("nTrailer").textContent = item.hasTrailer || item.videoUrl ? "Current trailer stays unless you pick a new file" : "Separate trailer file";
+      $("n720").textContent = "720p for this episode"; $("n1080").textContent = "1080p optional";
+      episodesFor(item.id).then(function (eps) {
+        var max = 0; eps.forEach(function (ep) { if (ep.number > max) max = ep.number; });
+        $("epNum").value = String(max + 1); renderEpEditor(eps);
+      }).catch(function () {});
+      $("title").focus();
+    }
+    function saveShow(event) {
+      event.preventDefault();
+      var title = $("title").value.trim(), genres = $("genres").value.trim();
+      var thumb = $("thumb").files && $("thumb").files[0];
+      var trailer = $("trailer").files && $("trailer").files[0];
+      if (!title) { say("Add a title.", "bad"); return; }
+      if (thumb && thumb.type && thumb.type.indexOf("image/") !== 0) { say("Thumbnail must be an image.", "bad"); return; }
+      if (trailer && !isVideo(trailer)) { say("Trailer must be a video.", "bad"); return; }
+      say("Saving…");
+      var id = editing || ("a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+      getAllItems().then(function (items) {
+        var prev = null; items.forEach(function (item) { if (item.id === id) prev = item; });
+        if (!prev && !thumb) throw new Error("need-thumb");
+        var next = {
+          id: id, title: title, genres: genres, builtin: prev ? !!prev.builtin : false,
+          posterUrl: prev && prev.posterUrl && !thumb ? prev.posterUrl : "",
+          videoUrl: prev ? prev.videoUrl || "" : "",
+          hasThumb: prev ? !!prev.hasThumb : false,
+          hasTrailer: prev ? !!prev.hasTrailer : false,
+          has720: prev ? !!prev.has720 : false,
+          has1080: prev ? !!prev.has1080 : false,
+          migratedEps: true, visibility: visPick, created: prev ? prev.created : Date.now()
+        };
+        if (thumb) { next.hasThumb = true; next.posterUrl = ""; }
+        if (trailer) next.hasTrailer = true;
+        var chain = Promise.resolve();
+        if (thumb) chain = chain.then(function () { return shrinkImage(thumb).then(function (blob) { return putBlob(id + ":thumb", blob); }); });
+        if (trailer) chain = chain.then(function () { return putBlob(id + ":trailer", trailer); });
+        return chain.then(function () { return putItem(next); }).then(function () { return next; });
+      }).then(function (next) {
+        startEdit(next);
+        say("Saved. Add episodes below. Older files stay until you remove them.", "ok");
+        renderAdmin(); paint();
+      }).catch(function (err) {
+        var name = (err && (err.name === "QuotaExceededError" ? err.name : err.message)) || "";
+        if (name === "need-thumb") say("Add a thumbnail.", "bad");
+        else if (name === "QuotaExceededError") say("Browser storage is full. Remove an anime or use a smaller video.", "bad");
+        else say("Could not save. Check the files and try again.", "bad");
+      });
+    }
+    function addEpisode() {
+      if (!editing) { say("Save the anime first, then add episodes.", "bad"); return; }
+      var n = parseInt($("epNum").value, 10);
+      var title = $("epTitle").value.trim();
+      var f720 = $("v720").files && $("v720").files[0];
+      var f1080 = $("v1080").files && $("v1080").files[0];
+      if (!n || n < 1) { say("Episode number must be 1 or more.", "bad"); return; }
+      if (!f720 && !f1080) { say("Add a 720p or 1080p file for this episode.", "bad"); return; }
+      if (f720 && !isVideo(f720)) { say("720p file must be a video.", "bad"); return; }
+      if (f1080 && !isVideo(f1080)) { say("1080p file must be a video.", "bad"); return; }
+      say("Adding episode…");
+      episodesFor(editing).then(function (eps) {
+        if (eps.some(function (ep) { return ep.number === n; })) throw new Error("dup-ep");
+        var ep = { id: editing + ":e" + Date.now().toString(36), animeId: editing, number: n, title: title, has720: !!f720, has1080: !!f1080, blobKey: "", created: Date.now() };
+        ep.blobKey = ep.id;
+        var chain = Promise.resolve();
+        if (f720) chain = chain.then(function () { return putBlob(ep.blobKey + ":720", f720); });
+        if (f1080) chain = chain.then(function () { return putBlob(ep.blobKey + ":1080", f1080); });
+        return chain.then(function () { return putEpisode(ep); });
+      }).then(function () { return episodesFor(editing); }).then(function (eps) {
+        $("v720").value = ""; $("v1080").value = ""; $("epTitle").value = "";
+        $("n720").textContent = "720p for this episode"; $("n1080").textContent = "1080p optional";
+        var max = 0; eps.forEach(function (ep) { if (ep.number > max) max = ep.number; });
+        $("epNum").value = String(max + 1);
+        renderEpEditor(eps); paint(); say("Episode " + n + " added.", "ok"); renderAdmin();
+      }).catch(function (err) {
+        var name = (err && (err.name === "QuotaExceededError" ? err.name : err.message)) || "";
+        if (name === "dup-ep") say("That episode number is already uploaded.", "bad");
+        else if (name === "QuotaExceededError") say("Browser storage is full.", "bad");
+        else say("Could not add that episode.", "bad");
+      });
+    }
+    function openInfo(item) {
+      if (!canSee(item)) return;
+      current = item;
+      $("infoTitle").textContent = item.title || "Untitled";
+      $("infoText").textContent = item.builtin ? "Watch the trailer, or pick an episode if one is uploaded." : (item.genres || "Pick a trailer or an episode.");
+      episodesFor(item.id).then(function (eps) {
+        var box = $("playList"); box.innerHTML = "";
+        if (item.hasTrailer || item.videoUrl) {
+          var t = document.createElement("button"); t.type = "button"; t.textContent = "Watch trailer";
+          t.addEventListener("click", function () { beginPlay("trailer", null); }); box.appendChild(t);
+        }
+        byNumber(eps).forEach(function (ep) {
+          var b = document.createElement("button"); b.type = "button";
+          b.textContent = "Episode " + ep.number + (ep.title ? " · " + ep.title : "");
+          b.addEventListener("click", function () { beginPlay("episode", ep); }); box.appendChild(b);
+        });
+        if (!box.children.length) $("infoText").textContent = "Trailer and episodes are not uploaded yet.";
+        $("infoModal").classList.add("on");
+      }).catch(function () { $("infoText").textContent = "Could not open this anime."; $("infoModal").classList.add("on"); });
+    }
+    function bestQuality(ep) { if (ep && ep.has1080) return "1080"; if (ep && ep.has720) return "720"; return "source"; }
+    function closeMenu() { $("menu").classList.remove("on"); }
+    function setWatchTitle() {
+      var label = current ? (current.title || "Untitled") : "";
+      if (playKind === "trailer") label += " — Trailer";
+      else if (playEp) label += " — Episode " + playEp.number + (playEp.title ? " · " + playEp.title : "");
+      $("watchTitle").textContent = label;
+    }
+    function paintChips() {
+      var speeds = $("speedChips"), quals = $("qualityChips"); speeds.innerHTML = ""; quals.innerHTML = "";
+      SPEEDS.forEach(function (value) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "chip" + (value === rate ? " on" : ""); b.textContent = value + "×";
+        b.addEventListener("click", function () { rate = value; $("player").playbackRate = rate; paintChips(); }); speeds.appendChild(b);
+      });
+      var options = [];
+      if (playKind === "episode" && playEp) { if (playEp.has720) options.push(["720", "720p"]); if (playEp.has1080) options.push(["1080", "1080p"]); }
+      if (!options.length) options.push(["source", "Source"]);
+      if (!options.some(function (pair) { return pair[0] === quality; })) quality = options[options.length - 1][0];
+      options.forEach(function (pair) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "chip" + (pair[0] === quality ? " on" : ""); b.textContent = pair[1];
+        b.addEventListener("click", function () { if (pair[0] === quality) return; quality = pair[0]; loadQuality(true); });
+        quals.appendChild(b);
+      });
+    }
+    function renderEpbar() {
+      var bar = $("epbar"); bar.innerHTML = "";
+      if (!current) return;
+      episodesFor(current.id).then(function (eps) {
+        if (current.hasTrailer || current.videoUrl) bar.appendChild(barButton("Trailer", playKind === "trailer", function () { beginPlay("trailer", null); }));
+        byNumber(eps).forEach(function (ep) {
+          bar.appendChild(barButton("Ep " + ep.number, playKind === "episode" && playEp && playEp.id === ep.id, function () { beginPlay("episode", ep); }));
+        });
+      }).catch(function () {});
+    }
+    function barButton(text, on, fn) { var b = document.createElement("button"); b.type = "button"; b.className = on ? "on" : ""; b.textContent = text; b.addEventListener("click", fn); return b; }
+    function loadQuality(keepTime) {
+      var video = $("player"), at = keepTime ? video.currentTime : 0, wasPaused = video.paused;
+      $("perr").classList.remove("on");
+      if (!current) return;
+      var pending;
+      if (playKind === "trailer") {
+        pending = current.hasTrailer ? getBlob(current.id + ":trailer").then(function (blob) { return blob ? URL.createObjectURL(blob) : (current.videoUrl || ""); }) : Promise.resolve(current.videoUrl || "");
+      } else if (playEp) {
+        var which = quality === "1080" && playEp.has1080 ? "1080" : (playEp.has720 ? "720" : (playEp.has1080 ? "1080" : ""));
+        quality = which || "source";
+        pending = which ? getBlob((playEp.blobKey || playEp.id) + ":" + which).then(function (blob) { return blob ? URL.createObjectURL(blob) : ""; }) : Promise.resolve("");
+      } else pending = Promise.resolve("");
+      pending.then(function (url) {
+        if (!url) { $("perr").textContent = "That file is not uploaded."; $("perr").classList.add("on"); paintChips(); return; }
+        if (videoUrl && videoUrl.indexOf("blob:") === 0) URL.revokeObjectURL(videoUrl);
+        videoUrl = url.indexOf("blob:") === 0 ? url : "";
+        video.src = url; video.playbackRate = rate;
+        video.onloadedmetadata = function () {
+          if (keepTime && at && at < video.duration) video.currentTime = at;
+          if (!keepTime || !wasPaused) video.play().catch(function () {});
+        };
+        paintChips(); setWatchTitle();
+      }).catch(function () { $("perr").textContent = "Could not open that file."; $("perr").classList.add("on"); });
+    }
+    function beginPlay(kind, ep) {
+      if (!current || !canSee(current)) return;
+      playKind = kind; playEp = ep || null; quality = kind === "trailer" ? "source" : bestQuality(ep);
+      $("infoModal").classList.remove("on"); $("watch").classList.add("on"); closeMenu();
+      setWatchTitle(); renderEpbar(); loadQuality(false);
+    }
+    function seed() {
+      var already = false; try { already = localStorage.getItem(SEEDED_KEY) === "1"; } catch (e) {}
+      if (already) return Promise.resolve();
+      return getAllItems().then(function (items) {
+        if (items.some(function (item) { return item.id === "tokyo-revengers-s3"; })) { try { localStorage.setItem(SEEDED_KEY, "1"); } catch (e) {} return; }
+        return putItem({
+          id: "tokyo-revengers-s3", title: "Tokyo Revengers | S.3",
+          genres: "Action, Drama, Time Travel, Delinquent, and Thriller",
+          builtin: true, posterUrl: POSTER, videoUrl: TRAILER, hasThumb: false, hasTrailer: false,
+          has720: false, has1080: false, migratedEps: true, visibility: "public", created: 1
+        }).then(function () { try { localStorage.setItem(SEEDED_KEY, "1"); } catch (e) {} });
+      });
+    }
+    $("openLibrary").addEventListener("click", function () { show("library"); paint(); });
+    $("logoHome").addEventListener("click", function () { show("gate"); });
+    $("adminBack").addEventListener("click", function () { show("library"); paint(); });
+    $("adminFromGate").addEventListener("click", askAdmin);
+    $("adminFromLib").addEventListener("click", askAdmin);
+    $("themeBtn").addEventListener("click", function () { setTheme(document.body.getAttribute("data-theme") === "light" ? "dark" : "light"); });
+    $("q").addEventListener("input", paint);
+    $("showForm").addEventListener("submit", saveShow);
+    $("cancelEdit").addEventListener("click", resetForm);
+    $("addEp").addEventListener("click", addEpisode);
+    $("visPublic").addEventListener("click", function () { setVis("public"); });
+    $("visPrivate").addEventListener("click", function () { setVis("private"); });
+    $("lockBtn").addEventListener("click", function () { unlocked = false; try { localStorage.removeItem(TRUST_KEY); } catch (e) {} show("library"); paint(); });
+    $("passForm").addEventListener("submit", function (event) {
+      event.preventDefault();
+      if ($("pass").value !== PASS) {
+        passFails += 1; $("passMsg").textContent = passFails > 4 ? "Wrong password. Wait a moment and try again." : "Wrong password.";
+        if (passFails > 4) { $("pass").disabled = true; setTimeout(function () { $("pass").disabled = false; passFails = 0; $("passMsg").textContent = ""; }, 15000); }
+        return;
+      }
+      passFails = 0; unlocked = true;
+      if ($("trust30").checked) { try { localStorage.setItem(TRUST_KEY, String(Date.now() + 30 * 24 * 60 * 60 * 1000)); } catch (e) {} }
+      $("passModal").classList.remove("on"); openAdmin();
+    });
+    $("passClose").addEventListener("click", function () { $("passModal").classList.remove("on"); });
+    $("ytOpen").addEventListener("click", function () { $("ytModal").classList.add("on"); });
+    $("ytOpen2").addEventListener("click", function () { $("ytModal").classList.add("on"); });
+    document.querySelectorAll("[data-close]").forEach(function (btn) { btn.addEventListener("click", function () { $(btn.getAttribute("data-close")).classList.remove("on"); }); });
+    document.querySelectorAll(".modal").forEach(function (modal) { modal.addEventListener("click", function (event) { if (event.target === modal) modal.classList.remove("on"); }); });
+    $("watchBack").addEventListener("click", function () {
+      var video = $("player"); video.pause(); video.removeAttribute("src"); video.load();
+      if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = ""; }
+      $("watch").classList.remove("on"); closeMenu();
+    });
+    var video = $("player");
+    $("playBtn").addEventListener("click", function () { if (video.paused) video.play().catch(function () {}); else video.pause(); });
+    video.addEventListener("play", function () { $("playBtn").innerHTML = '<i class="fa-solid fa-pause"></i>'; });
+    video.addEventListener("pause", function () { $("playBtn").innerHTML = '<i class="fa-solid fa-play"></i>'; });
+    video.addEventListener("timeupdate", function () { if (dragging || !video.duration) return; $("seek").value = String(Math.round((video.currentTime / video.duration) * 1000)); $("cur").textContent = fmt(video.currentTime); $("dur").textContent = fmt(video.duration); });
+    video.addEventListener("error", function () { if (!video.getAttribute("src") && !video.src) return; $("perr").textContent = "This file could not be played. Use MP4 or WebM."; $("perr").classList.add("on"); });
+    $("seek").addEventListener("pointerdown", function () { dragging = true; });
+    window.addEventListener("pointerup", function () { dragging = false; });
+    $("seek").addEventListener("input", function () { if (!video.duration) return; video.currentTime = (Number($("seek").value) / 1000) * video.duration; $("cur").textContent = fmt(video.currentTime); });
+    $("gear").addEventListener("click", function (event) { event.stopPropagation(); $("menu").classList.toggle("on"); });
+    $("menu").addEventListener("click", function (event) { event.stopPropagation(); });
+    $("frame").addEventListener("click", function (event) {
+      if (event.target === $("menu") || $("menu").contains(event.target)) return;
+      if (event.target.closest && event.target.closest(".controls")) return;
+      closeMenu();
+    });
+    $("fullBtn").addEventListener("click", function () { var node = $("frame"); if (document.fullscreenElement) document.exitFullscreen(); else if (node.requestFullscreen) node.requestFullscreen(); });
+    document.addEventListener("keydown", function (event) { if (event.key === "Escape") { $("passModal").classList.remove("on"); $("infoModal").classList.remove("on"); $("ytModal").classList.remove("on"); closeMenu(); } });
+    fileNote($("thumb"), $("thumbNote"), "JPG or PNG");
+    fileNote($("trailer"), $("nTrailer"), "Separate trailer file");
+    fileNote($("v720"), $("n720"), "720p for this episode");
+    fileNote($("v1080"), $("n1080"), "1080p optional");
+    try { var savedTheme = localStorage.getItem(THEME_KEY); if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme); } catch (e) {}
+    unlocked = isTrusted();
+    if (location.hash === "#library") show("library");
+    migrate().then(seed).then(paint).catch(function () { paint(); });
+  </script>
+</body>
+</html>
